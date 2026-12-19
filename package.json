@@ -1,0 +1,16 @@
+{
+  "name": "praman",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Praman — independent portfolio concept prototype for merchant transaction documentation and evidence management.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "node scripts/dev.mjs --backend-only",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "test:backend": "backend/.venv/bin/python -m pytest backend/tests -v",
+    "test:frontend": "npm --prefix frontend run test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "test": "npm run test:backend && npm run test:frontend"
+  }
+}

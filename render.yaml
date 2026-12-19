@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: praman-api
+    runtime: python
+    rootDir: backend
+    # Note: Render Free tier has an ephemeral filesystem (resets on restart/redeploy).
+    # For persistent SQLite + uploads/reports storage across restarts, upgrade to a
+    # paid Starter instance ($7/mo) and attach a persistent disk ($0.25/GB/mo) at /var/data.
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    disk:
+      name: praman-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: PRAMAN_DATA_DIR
+        value: /var/data
+      - key: PRAMAN_CORS_ORIGINS
+        sync: false
+      - key: PRAMAN_AI_PROVIDER
+        value: none
+      - key: PRAMAN_AI_API_KEY
+        sync: false
+      - key: PRAMAN_AI_MODEL
+        sync: false

@@ -1,0 +1,209 @@
+{
+  "generated_note": "Deterministic fictional sample documents for Praman demo fallback (SHA-256 matched).",
+  "samples": [
+    {
+      "sample_id": "sample_police_hold",
+      "kind": "notice",
+      "title": "Sample police-linked hold notice (NCRP-CFCFRMS)",
+      "filename": "sample_police_hold_notice.pdf",
+      "mime": "application/pdf",
+      "size": 3359,
+      "sha256": "75620a93bd0788c86d254d9d5bbf457531312fb02475d85e37722e63e8cf5b55",
+      "description": "Fictional Cyber Crime Cell lien notice referencing UPI20261217904521 (INR 24,999.00). Maps to Route A (MHA/I4C NCRP-CFCFRMS SOP).",
+      "prerecorded_analysis": {
+        "fields": {
+          "document_type": {
+            "value": "Police / investigating-authority-linked hold notice",
+            "confidence": 0.94,
+            "source_ref": "Page 1, Header & Summary"
+          },
+          "notice_date": {
+            "value": "2026-12-19",
+            "confidence": 0.97,
+            "source_ref": "Page 1, Details Table (Notice Date)"
+          },
+          "hold_date": {
+            "value": "2026-12-18",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Details Table (Reported Hold / Lien Date)"
+          },
+          "amount": {
+            "value": "24999.00",
+            "confidence": 0.98,
+            "source_ref": "Page 1, Details Table (Disputed Amount)"
+          },
+          "upi_ref": {
+            "value": "UPI20261217904521",
+            "confidence": 0.97,
+            "source_ref": "Page 1, Details Table (UPI Reference)"
+          },
+          "invoice_number": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not present in notice"
+          },
+          "merchant_name": {
+            "value": "Sample Mobile Store",
+            "confidence": 0.96,
+            "source_ref": "Page 1, Details Table (Merchant / Business Name)"
+          },
+          "issuing_entity": {
+            "value": "Sample Cyber Crime Cell, Sector 14 (Fictional Demo)",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Details Table (Issuing Entity)"
+          },
+          "notice_reference": {
+            "value": "DEMO-NCRP-2026-0419",
+            "confidence": 0.96,
+            "source_ref": "Page 1, Details Table (Notice Reference)"
+          },
+          "stated_deadline": {
+            "value": "2026-12-26",
+            "confidence": 0.86,
+            "source_ref": "Page 1, Details Table (Stated Response Window)"
+          }
+        },
+        "warnings": [
+          "Pre-recorded sample analysis \u2014 not processed by an AI model.",
+          "Verify every extracted value against the PDF before confirming."
+        ]
+      }
+    },
+    {
+      "sample_id": "sample_rbi_debit_hold",
+      "kind": "notice",
+      "title": "Sample bank-initiated debit hold notice (RBI 2026)",
+      "filename": "sample_rbi_debit_hold_notice.pdf",
+      "mime": "application/pdf",
+      "size": 3452,
+      "sha256": "9111a0176e335d1afa2c6dc6dd1119e7d975e1754eefe70e7c4bcfbe1d157861",
+      "description": "Fictional bank debit-hold intimation for INR 18,500.00 referencing the RBI KYC Second Amendment Directions, 2026 (effective 1 July 2027). Intentionally omits UPI ref to demonstrate possible-match review.",
+      "prerecorded_analysis": {
+        "fields": {
+          "document_type": {
+            "value": "Bank-initiated debit hold intimation (RBI KYC Directions 2026)",
+            "confidence": 0.93,
+            "source_ref": "Page 1, Header & Reason for Intimation"
+          },
+          "notice_date": {
+            "value": "2026-12-16",
+            "confidence": 0.96,
+            "source_ref": "Page 1, Details Table (Notice Date)"
+          },
+          "hold_date": {
+            "value": "2026-12-15",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Details Table (Debit Hold Date)"
+          },
+          "amount": {
+            "value": "18500.00",
+            "confidence": 0.97,
+            "source_ref": "Page 1, Details Table (Disputed Amount)"
+          },
+          "upi_ref": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not specified in notice"
+          },
+          "invoice_number": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not present in notice"
+          },
+          "merchant_name": {
+            "value": "Sample Mobile Store",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Details Table (Merchant / Business Name)"
+          },
+          "issuing_entity": {
+            "value": "Sample National Bank (Fictional Demo)",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Details Table (Issuing Entity)"
+          },
+          "notice_reference": {
+            "value": "DEMO-SNB-DH-2026-0882",
+            "confidence": 0.96,
+            "source_ref": "Page 1, Details Table (Notice Reference)"
+          },
+          "stated_deadline": {
+            "value": "2026-12-22",
+            "confidence": 0.88,
+            "source_ref": "Page 1, Details Table (Explanation Window)"
+          }
+        },
+        "warnings": [
+          "Pre-recorded sample analysis \u2014 not processed by an AI model.",
+          "UPI reference is missing in this notice; possible matches must be manually confirmed.",
+          "Verify whether your bank has early-adopted the 2026 RBI Directions (mandatory from 1 July 2027)."
+        ]
+      }
+    },
+    {
+      "sample_id": "sample_invoice_phone",
+      "kind": "invoice",
+      "title": "Sample retail invoice \u2014 NovaPhone 5G (INR 24,999)",
+      "filename": "sample_invoice_phone.pdf",
+      "mime": "application/pdf",
+      "size": 2894,
+      "sha256": "a926925fd01eeb4cf0e4ea2b2d337bac03d82289cd357659a74aa6409b7d6659",
+      "description": "Fictional retail bill for Sample Mobile Store matching UPI20261217904521.",
+      "prerecorded_analysis": {
+        "fields": {
+          "document_type": {
+            "value": "Retail sales invoice",
+            "confidence": 0.96,
+            "source_ref": "Page 1, Header"
+          },
+          "notice_date": {
+            "value": "2026-12-17",
+            "confidence": 0.97,
+            "source_ref": "Page 1, Invoice Date"
+          },
+          "hold_date": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not applicable"
+          },
+          "amount": {
+            "value": "24999.00",
+            "confidence": 0.98,
+            "source_ref": "Page 1, Total Row"
+          },
+          "upi_ref": {
+            "value": "UPI20261217904521",
+            "confidence": 0.97,
+            "source_ref": "Page 1, UPI Reference"
+          },
+          "invoice_number": {
+            "value": "SMS-INV-2026-1042",
+            "confidence": 0.98,
+            "source_ref": "Page 1, Invoice Number"
+          },
+          "merchant_name": {
+            "value": "Sample Mobile Store",
+            "confidence": 0.98,
+            "source_ref": "Page 1, Title"
+          },
+          "issuing_entity": {
+            "value": "Sample Mobile Store",
+            "confidence": 0.95,
+            "source_ref": "Page 1, Title"
+          },
+          "notice_reference": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not applicable"
+          },
+          "stated_deadline": {
+            "value": "",
+            "confidence": 0.0,
+            "source_ref": "Not applicable"
+          }
+        },
+        "warnings": [
+          "Pre-recorded sample analysis \u2014 not processed by an AI model."
+        ]
+      }
+    }
+  ]
+}
