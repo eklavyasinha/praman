@@ -112,8 +112,10 @@ def get_settings() -> Settings:
 
 
 def ensure_directories(settings: Settings) -> None:
+    if os.getenv("VERCEL"):
+        # Vercel serverless filesystem outside /tmp is read-only; cloud storage uses Turso + Vercel Blob.
+        return
     settings.sample_docs_dir.mkdir(parents=True, exist_ok=True)
-    # In serverless cloud mode (Turso + Vercel Blob), avoid writing to read-only local disk.
     if not settings.use_turso:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
     if not settings.use_blob:

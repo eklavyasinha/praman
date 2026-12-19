@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -24,12 +25,22 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        ensure_directories(settings)
         try:
-            init_schema(settings.db_path)
-            with db_session(settings.db_path) as conn:
-                res = seed_database(conn, settings, force_reset=False)
-                logger.info("Database ready: %s", res)
+            ensure_directories(settings)
+            if settings.use_turso:
+                init_schema(settings.db_path)
+                with db_session(settings.db_path) as conn:
+                    res = seed_database(conn, settings, force_reset=False)
+                    logger.info("Turso database ready: %s", res)
+            elif not os.getenv("VERCEL"):
+                init_schema(settings.db_path)
+                with db_session(settings.db_path) as conn:
+                    res = seed_database(conn, settings, force_reset=False)
+                    logger.info("Database ready: %s", res)
+            else:
+                logger.warning(
+                    "Running on Vercel without TURSO_DATABASE_URL/TURSO_AUTH_TOKEN configured; DB routes will fail until Turso is connected."
+                )
         except Exception:
             logger.exception(
                 "Startup database initialization deferred (verify TURSO_DATABASE_URL/TURSO_AUTH_TOKEN or local disk permissions)."
