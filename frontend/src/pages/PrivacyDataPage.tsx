@@ -14,6 +14,12 @@ export function PrivacyDataPage() {
     queryFn: api.getSettings,
   });
 
+  const { data: publicConfig } = useQuery({
+    queryKey: ['public-config'],
+    queryFn: api.getConfig,
+    staleTime: 60_000,
+  });
+
   const { data: auditData } = useQuery({
     queryKey: ['audit-log'],
     queryFn: () => api.getAuditLog(25),
@@ -143,31 +149,42 @@ export function PrivacyDataPage() {
 
         <section className="grid gap-4 p-6 md:grid-cols-12">
           <div className="md:col-span-4">
-            <h2 className="text-sm font-semibold text-[#0F2329]">Local storage</h2>
+            <h2 className="text-sm font-semibold text-[#0F2329]">Data storage</h2>
             <p className="mt-1 text-xs leading-relaxed text-[#4B5D60]">
-              Where prototype records and files live on this machine.
+              Where prototype records and uploaded files are stored.
             </p>
           </div>
           <div className="space-y-2 text-xs leading-relaxed text-[#4B5D60] md:col-span-8">
-            <p>
-              SQLite ledger:{' '}
-              <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
-                backend/data/praman.db
-              </code>
-            </p>
-            <p>
-              Uploaded documents:{' '}
-              <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
-                backend/data/uploads/
-              </code>{' '}
-              (outside public static folders)
-            </p>
-            <p>
-              Generated PDF packs:{' '}
-              <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
-                backend/data/reports/
-              </code>
-            </p>
+            {publicConfig?.storage_note && publicConfig.storage_note.includes('Turso') ? (
+              <>
+                <p className="font-medium text-[#0F2329]">{publicConfig.storage_note}</p>
+                <p>
+                  Uploaded notices, invoices, and generated ReportLab PDFs are stored privately (not directly public) and served only through backend download routes.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  SQLite ledger:{' '}
+                  <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
+                    backend/data/praman.db
+                  </code>
+                </p>
+                <p>
+                  Uploaded documents:{' '}
+                  <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
+                    backend/data/uploads/
+                  </code>{' '}
+                  (outside public static folders)
+                </p>
+                <p>
+                  Generated PDF packs:{' '}
+                  <code className="rounded-lg bg-[#F3F5F5] px-2 py-0.5 font-mono text-[11px] text-[#0F2329]">
+                    backend/data/reports/
+                  </code>
+                </p>
+              </>
+            )}
           </div>
         </section>
 

@@ -143,16 +143,18 @@ def validate_and_sanitize_model_json(raw_json_str: str) -> Dict[str, Dict[str, A
 
 def _call_openai_extraction(
     settings: Settings,
-    file_path: Path,
+    file_path: Optional[Path],
     mime: str,
     extracted_text: str,
+    file_bytes: Optional[bytes] = None,
 ) -> Dict[str, Dict[str, Any]]:
     model = settings.ai_model or "gpt-4o-mini"
     user_parts: List[Dict[str, Any]] = [
         {"type": "text", "text": build_hardened_user_prompt(extracted_text)}
     ]
-    if mime in {"image/png", "image/jpeg"} and file_path.exists():
-        b64 = base64.b64encode(file_path.read_bytes()).decode("ascii")
+    raw_bytes = file_bytes if file_bytes is not None else (file_path.read_bytes() if file_path and file_path.exists() else None)
+    if mime in {"image/png", "image/jpeg"} and raw_bytes:
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
         user_parts.append(
             {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}
         )
@@ -180,14 +182,16 @@ def _call_openai_extraction(
 
 def _call_gemini_extraction(
     settings: Settings,
-    file_path: Path,
+    file_path: Optional[Path],
     mime: str,
     extracted_text: str,
+    file_bytes: Optional[bytes] = None,
 ) -> Dict[str, Dict[str, Any]]:
     model = settings.ai_model or "gemini-2.0-flash"
     parts: List[Dict[str, Any]] = [{"text": build_hardened_user_prompt(extracted_text)}]
-    if mime in {"image/png", "image/jpeg", "application/pdf"} and file_path.exists():
-        b64 = base64.b64encode(file_path.read_bytes()).decode("ascii")
+    raw_bytes = file_bytes if file_bytes is not None else (file_path.read_bytes() if file_path and file_path.exists() else None)
+    if mime in {"image/png", "image/jpeg", "application/pdf"} and raw_bytes:
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
         parts.append({"inline_data": {"mime_type": mime, "data": b64}})
 
     payload = {
@@ -210,13 +214,14 @@ def _call_gemini_extraction(
 
 def analyze_document(
     settings: Settings,
-    file_path: Path,
+    file_path: Optional[Path],
     mime: str,
     sha256_hex: str,
     extracted_text: str,
     external_consent_granted: bool,
     consent_provider: Optional[str],
     use_external_ai: bool = False,
+    file_bytes: Optional[bytes] = None,
 ) -> Tuple[str, bool, Dict[str, Dict[str, Any]], List[str]]:
     """
     Analyze a document honestly:
@@ -248,9 +253,9 @@ def analyze_document(
     if can_use_ai:
         try:
             if settings.ai_provider == "openai":
-                fields = _call_openai_extraction(settings, file_path, mime, extracted_text)
+                fields = _call_openai_extraction(settings, file_path, mime, extracted_text, file_bytes=file_bytes)
             elif settings.ai_provider == "gemini":
-                fields = _call_gemini_extraction(settings, file_path, mime, extracted_text)
+                fields = _call_gemini_extraction(settings, file_path, mime, extracted_text, file_bytes=file_bytes)
             else:
                 raise RuntimeError("Unsupported AI provider configured.")
             return (settings.ai_provider, False, fields, warnings)

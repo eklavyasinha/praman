@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import sqlite3
 import uuid
@@ -28,6 +29,7 @@ from app.config_data.procedures import GENERAL_LEGAL_DISCLAIMER, get_procedure
 from app.db import utc_now_iso
 from app.services.evidence import compute_case_evidence_checklist
 from app.services.matching import detect_mismatches
+from app.services.storage import save_report
 from app.services.timeline import calculate_case_timeline
 
 NAVY = colors.HexColor("#0F2329")
@@ -249,14 +251,11 @@ def generate_evidence_pack_pdf(
     generated_at = utc_now_iso()
     report_id = f"rpt_{uuid.uuid4().hex[:12]}"
     file_ref = f"praman_evidence_pack_{case_id}_{uuid.uuid4().hex[:8]}.pdf"
-    settings.reports_dir.mkdir(parents=True, exist_ok=True)
-    out_path = (settings.reports_dir / file_ref).resolve()
-    if settings.reports_dir.resolve() not in out_path.parents:
-        raise ValueError("Invalid report output path")
+    pdf_buf = io.BytesIO()
 
     st = _styles()
     doc = SimpleDocTemplate(
-        str(out_path),
+        pdf_buf,
         pagesize=A4,
         leftMargin=18 * mm,
         rightMargin=18 * mm,
@@ -545,7 +544,8 @@ def generate_evidence_pack_pdf(
 
     doc.build(story, onFirstPage=_draw_footer, onLaterPages=_draw_footer)
 
-    pdf_bytes = out_path.read_bytes()
+    pdf_bytes = pdf_buf.getvalue()
+    save_report(file_ref, pdf_bytes, settings)
     pdf_sha256 = hashlib.sha256(pdf_bytes).hexdigest()
     pdf_size = len(pdf_bytes)
 

@@ -14,6 +14,7 @@ from app.db import init_schema, utc_now_iso
 from app.services.audit import log_audit
 from app.services.flagging import recompute_all_merchant_flags
 from app.services.sample_docs import find_sample_by_id
+from app.services.storage import clear_reports, clear_uploads, save_upload
 
 DEMO_MERCHANT_ID = "mer_sample_mobile_01"
 DEMO_MERCHANT_NAME = "Sample Mobile Store"
@@ -41,14 +42,9 @@ def seed_database(conn: sqlite3.Connection, settings: Settings, force_reset: boo
             return {"seeded": False, "reason": "already_seeded"}
 
     if force_reset:
-        # Clear runtime files safely inside configured directories
-        for target_dir in (settings.uploads_dir, settings.reports_dir):
-            if target_dir.exists():
-                for child in target_dir.iterdir():
-                    if child.is_file():
-                        child.unlink(missing_ok=True)
-                    elif child.is_dir():
-                        shutil.rmtree(child, ignore_errors=True)
+        # Clear runtime files safely inside configured directories or private Vercel Blob
+        clear_uploads(settings)
+        clear_reports(settings)
         # Wipe all rows while honoring foreign keys
         for table in (
             "reports",
@@ -316,9 +312,7 @@ def seed_database(conn: sqlite3.Connection, settings: Settings, force_reset: boo
     if police_sample is not None:
         src = settings.sample_docs_dir / police_sample["filename"]
         stored_name = f"seed_{uuid.uuid4().hex}.pdf"
-        dst = settings.uploads_dir / stored_name
-        settings.uploads_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        save_upload(stored_name, src.read_bytes(), "application/pdf", settings)
         conn.execute(
             """
             INSERT INTO cases (

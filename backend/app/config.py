@@ -54,6 +54,18 @@ class Settings:
             os.getenv("PRAMAN_AI_MODEL") or os.getenv("SABOOT_AI_MODEL") or ""
         ).strip()
     )
+    turso_database_url: str = field(
+        default_factory=lambda: (os.getenv("TURSO_DATABASE_URL") or "").strip()
+    )
+    turso_auth_token: str = field(
+        default_factory=lambda: (os.getenv("TURSO_AUTH_TOKEN") or "").strip()
+    )
+    blob_read_write_token: str = field(
+        default_factory=lambda: (os.getenv("BLOB_READ_WRITE_TOKEN") or "").strip()
+    )
+    blob_store_id: str = field(
+        default_factory=lambda: (os.getenv("BLOB_STORE_ID") or "").strip()
+    )
     ai_timeout_seconds: float = 20.0
     max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB
     max_files_per_record: int = 5
@@ -75,6 +87,14 @@ class Settings:
         return self.data_dir / "reports"
 
     @property
+    def use_turso(self) -> bool:
+        return bool(self.turso_database_url and self.turso_auth_token)
+
+    @property
+    def use_blob(self) -> bool:
+        return bool(self.blob_read_write_token or self.blob_store_id)
+
+    @property
     def ai_configured(self) -> bool:
         return self.ai_provider in {"gemini", "openai"} and bool(self.ai_api_key)
 
@@ -92,7 +112,10 @@ def get_settings() -> Settings:
 
 
 def ensure_directories(settings: Settings) -> None:
-    settings.data_dir.mkdir(parents=True, exist_ok=True)
-    settings.uploads_dir.mkdir(parents=True, exist_ok=True)
-    settings.reports_dir.mkdir(parents=True, exist_ok=True)
     settings.sample_docs_dir.mkdir(parents=True, exist_ok=True)
+    # In serverless cloud mode (Turso + Vercel Blob), avoid writing to read-only local disk.
+    if not settings.use_turso:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+    if not settings.use_blob:
+        settings.uploads_dir.mkdir(parents=True, exist_ok=True)
+        settings.reports_dir.mkdir(parents=True, exist_ok=True)

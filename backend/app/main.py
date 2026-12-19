@@ -25,10 +25,15 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         ensure_directories(settings)
-        init_schema(settings.db_path)
-        with db_session(settings.db_path) as conn:
-            res = seed_database(conn, settings, force_reset=False)
-            logger.info("Database ready: %s", res)
+        try:
+            init_schema(settings.db_path)
+            with db_session(settings.db_path) as conn:
+                res = seed_database(conn, settings, force_reset=False)
+                logger.info("Database ready: %s", res)
+        except Exception:
+            logger.exception(
+                "Startup database initialization deferred (verify TURSO_DATABASE_URL/TURSO_AUTH_TOKEN or local disk permissions)."
+            )
         yield
 
     app = FastAPI(

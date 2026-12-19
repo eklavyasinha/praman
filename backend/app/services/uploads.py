@@ -12,6 +12,7 @@ from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
 
 from app.config import Settings
+from app.services.storage import delete_upload, save_upload
 
 ALLOWED_EXTENSIONS = {
     ".pdf": "application/pdf",
@@ -150,14 +151,13 @@ def check_record_file_limit(
             )
 
 
-def persist_upload_file(data: bytes, canonical_ext: str, settings: Settings) -> str:
-    """Save file outside static directories using a UUID filename."""
-    settings.uploads_dir.mkdir(parents=True, exist_ok=True)
+def persist_upload_file(data: bytes, canonical_ext: str, settings: Settings, content_type: str = "application/octet-stream") -> str:
+    """Save file outside static directories using a UUID filename (local disk or private Vercel Blob)."""
     stored_name = f"{uuid.uuid4().hex}{canonical_ext}"
-    dest = (settings.uploads_dir / stored_name).resolve()
-    if settings.uploads_dir.resolve() not in dest.parents:
-        raise UploadValidationError("Invalid storage path.")
-    dest.write_bytes(data)
+    try:
+        save_upload(stored_name, data, content_type, settings)
+    except ValueError as exc:
+        raise UploadValidationError(str(exc)) from exc
     return stored_name
 
 
@@ -182,21 +182,17 @@ def delete_upload_file_if_unreferenced(
     if remaining > 0:
         return False
     try:
-        target = resolve_safe_upload_path(stored_name, settings)
-        if target.exists() and target.is_file():
-            target.unlink()
-            return True
-    except UploadValidationError:
+        return delete_upload(stored_name, settings)
+    except ValueError:
         return False
-    return False
 
 
-def extract_pdf_text_safely(file_path: Path, max_chars: int = 12000) -> str:
-    """Extract raw text from a PDF strictly as untrusted data."""
-    if not file_path.exists():
+def extract_pdf_text_from_bytes(data: bytes, max_chars: int = 12000) -> str:
+    """Extract raw text from PDF bytes strictly as untrusted data."""
+    if not data:
         return ""
     try:
-        reader = PdfReader(str(file_path), strict=False)
+        reader = PdfReader(io.BytesIO(data), strict=False)
         chunks = []
         total = 0
         for page in reader.pages[:10]:
@@ -208,3 +204,10 @@ def extract_pdf_text_safely(file_path: Path, max_chars: int = 12000) -> str:
         return "\n".join(chunks)[:max_chars]
     except Exception:
         return ""
+
+
+def extract_pdf_text_safely(file_path: Path, max_chars: int = 12000) -> str:
+    """Extract raw text from a PDF strictly as untrusted data."""
+    if not file_path.exists():
+        return ""
+    return extract_pdf_text_from_bytes(file_path.read_bytes(), max_chars=max_chars)

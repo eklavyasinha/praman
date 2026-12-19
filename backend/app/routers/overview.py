@@ -28,8 +28,17 @@ def _read_settings_dict(conn) -> Dict[str, Any]:
 
 
 @router.get("/health")
-def health_check():
-    return {"status": "ok", "mode": "demo", "timestamp": utc_now_iso()}
+def health_check(settings: Settings = Depends(get_settings)):
+    return {
+        "status": "ok",
+        "mode": "demo",
+        "storage_mode": (
+            "turso+blob"
+            if settings.use_turso and settings.use_blob
+            else ("turso" if settings.use_turso else ("blob" if settings.use_blob else "local"))
+        ),
+        "timestamp": utc_now_iso(),
+    }
 
 
 @router.get("/config")
@@ -72,7 +81,11 @@ def get_public_config(settings: Settings = Depends(get_settings)):
             "consent_updated_at": app_settings.get("ai_consent_updated_at"),
         },
         "language": app_settings.get("language", "en"),
-        "storage_note": "Local SQLite database with files stored outside public static directories.",
+        "storage_note": (
+            "Persistent cloud SQLite (Turso) with private Vercel Blob file storage."
+            if settings.use_turso or settings.use_blob
+            else "Local SQLite database with files stored outside public static directories."
+        ),
     }
 
 

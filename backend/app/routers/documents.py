@@ -4,18 +4,18 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 from app.config import Settings, get_settings
 from app.db import db_session, utc_now_iso
 from app.services.audit import log_audit
 from app.services.seed import DEMO_MERCHANT_ID
+from app.services.storage import read_upload
 from app.services.uploads import (
     UploadValidationError,
     check_record_file_limit,
     delete_upload_file_if_unreferenced,
     persist_upload_file,
-    resolve_safe_upload_path,
     validate_upload_bytes,
 )
 
@@ -74,7 +74,7 @@ async def upload_payment_document(
         except UploadValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
-        stored_name = persist_upload_file(data, ext, settings)
+        stored_name = persist_upload_file(data, ext, settings, content_type=mime)
         doc_id = f"doc_{uuid.uuid4().hex[:10]}"
         now_iso = utc_now_iso()
         conn.execute(
@@ -133,7 +133,7 @@ async def upload_case_document(
         except UploadValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
-        stored_name = persist_upload_file(data, ext, settings)
+        stored_name = persist_upload_file(data, ext, settings, content_type=mime)
         doc_id = f"doc_{uuid.uuid4().hex[:10]}"
         now_iso = utc_now_iso()
         conn.execute(
@@ -190,18 +190,17 @@ def download_document(
         raise HTTPException(status_code=404, detail="Document not found.")
 
     try:
-        file_path = resolve_safe_upload_path(row["stored_name"], settings)
-    except UploadValidationError:
+        file_bytes = read_upload(row["stored_name"], settings)
+    except ValueError:
         raise HTTPException(status_code=400, detail="Invalid file reference.")
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Document file not found on disk.")
+    if file_bytes is None:
+        raise HTTPException(status_code=404, detail="Document file not found.")
 
     disp = "inline" if inline else "attachment"
     safe_dl_name = row["original_name"].replace('"', "_")
-    return FileResponse(
-        path=str(file_path),
+    return Response(
+        content=file_bytes,
         media_type=row["mime"],
-        filename=safe_dl_name,
         headers={
             "Content-Disposition": f'{disp}; filename="{safe_dl_name}"',
             "X-Content-Type-Options": "nosniff",

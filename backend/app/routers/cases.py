@@ -6,7 +6,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 from app.config import Settings, get_settings
 from app.db import db_session, utc_now_iso
@@ -24,16 +24,16 @@ from app.services.audit import log_audit
 from app.services.classifier import classify_notice_text
 from app.services.evidence import compute_case_evidence_checklist
 from app.services.matching import detect_mismatches, find_match_candidates, parse_rupees_to_paise
-from app.services.pdf_generator import generate_evidence_pack_pdf, resolve_safe_report_path
+from app.services.pdf_generator import generate_evidence_pack_pdf
 from app.services.sample_docs import find_sample_by_id
 from app.services.seed import DEMO_MERCHANT_ID
+from app.services.storage import delete_report, read_report, read_upload
 from app.services.timeline import calculate_case_timeline, sync_case_events
 from app.services.uploads import (
     UploadValidationError,
     delete_upload_file_if_unreferenced,
-    extract_pdf_text_safely,
+    extract_pdf_text_from_bytes,
     persist_upload_file,
-    resolve_safe_upload_path,
     validate_upload_bytes,
 )
 
@@ -68,13 +68,16 @@ def _run_analysis_and_store(
     doc_row,
     use_external_ai: bool = False,
 ) -> Dict[str, Any]:
-    file_path = resolve_safe_upload_path(doc_row["stored_name"], settings)
-    extracted_text = extract_pdf_text_safely(file_path) if doc_row["mime"] == "application/pdf" else ""
+    file_bytes = read_upload(doc_row["stored_name"], settings)
+    extracted_text = (
+        extract_pdf_text_from_bytes(file_bytes) if doc_row["mime"] == "application/pdf" and file_bytes else ""
+    )
     consent_ok, consent_provider = _read_ai_consent(conn)
 
     provider, is_sample_analysis, fields, warnings = analyze_document(
         settings=settings,
-        file_path=file_path,
+        file_path=None,
+        file_bytes=file_bytes,
         mime=doc_row["mime"],
         sha256_hex=doc_row["sha256"],
         extracted_text=extracted_text,
@@ -166,13 +169,13 @@ def _create_case_from_notice_bytes(
     sha256_hex: str,
     is_sample: bool,
 ) -> str:
-    stored_name = persist_upload_file(data, ext, settings)
+    stored_name = persist_upload_file(data, ext, settings, content_type=mime)
     case_id = f"case_{uuid.uuid4().hex[:8]}"
     doc_id = f"doc_{uuid.uuid4().hex[:10]}"
     now_iso = utc_now_iso()
 
     # Classify strictly from extracted PDF text (images return UNKNOWN honestly)
-    raw_text = extract_pdf_text_safely(resolve_safe_upload_path(stored_name, settings)) if mime == "application/pdf" else ""
+    raw_text = extract_pdf_text_from_bytes(data) if mime == "application/pdf" else ""
     cls = classify_notice_text(raw_text)
 
     # Create case first, then document (since documents.case_id references cases.id)
@@ -742,9 +745,7 @@ def delete_case(case_id: str, settings: Settings = Depends(get_settings)):
             delete_upload_file_if_unreferenced(conn, d["stored_name"], settings)
         for rep in reps:
             try:
-                p = resolve_safe_report_path(rep["file_reference"], settings)
-                if p.exists():
-                    p.unlink()
+                delete_report(rep["file_reference"], settings)
             except Exception:
                 pass
         log_audit(conn, "system", DEMO_MERCHANT_ID, "case_deleted", {"case_id": case_id})
@@ -813,18 +814,17 @@ def download_report(
         raise HTTPException(status_code=404, detail="Report not found.")
 
     try:
-        file_path = resolve_safe_report_path(row["file_reference"], settings)
+        pdf_bytes = read_report(row["file_reference"], settings)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid report reference.")
-    if not file_path.exists():
+    if pdf_bytes is None:
         raise HTTPException(status_code=404, detail="Report PDF file not found.")
 
     disp = "inline" if inline else "attachment"
     dl_name = f"praman-evidence-pack-{row['case_id']}.pdf"
-    return FileResponse(
-        path=str(file_path),
+    return Response(
+        content=pdf_bytes,
         media_type="application/pdf",
-        filename=dl_name,
         headers={
             "Content-Disposition": f'{disp}; filename="{dl_name}"',
             "X-Content-Type-Options": "nosniff",
